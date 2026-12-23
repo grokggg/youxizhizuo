@@ -1,0 +1,345 @@
+/**
+ * 掷枪对决 (Spear Duel) — 页面样式 v19（横屏 1334x750）
+ * 职责：满屏无滚动深色背景，居中显示 16:9 横屏 canvas，移动端禁用滚动与选中；
+ *       竖屏小屏时用 #rotate-tip 全屏提示「请横屏游玩」。
+ * 说明：仅负责页面外壳与 canvas 适配，游戏绘制全部由 render.js 完成。
+ */
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: none;
+  background: #0b1120;
+  background: radial-gradient(circle at 50% 42%, #22345c 0%, #111a30 50%, #070b16 100%);
+  font-family: "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", sans-serif;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+body {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+}
+
+/* canvas 以 1334:750（≈16:9）比例居中，按可用宽度/高度自适应缩放 */
+canvas {
+  display: block;
+  width: min(100vw, calc(100vh * 1334 / 750));
+  height: min(100vh, calc(100vw * 750 / 1334));
+  max-width: 100vw;
+  max-height: 100vh;
+  aspect-ratio: 1334 / 750;
+  object-fit: contain;
+  image-rendering: auto;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  background: #0d1830;
+  box-shadow: 0 0 70px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 204, 77, 0.12);
+  outline: none;
+}
+
+@supports (height: 100dvh) {
+  canvas {
+    width: min(100vw, calc(100dvh * 1334 / 750));
+    height: min(100dvh, calc(100vw * 750 / 1334));
+  }
+}
+
+/* 右下角悬浮按钮：静音 / 全屏（44x44，避开顶部 HUD 与刘海屏安全区），不遮挡主界面关键内容 */
+#sound-btn,
+#fs-btn {
+  position: fixed;
+  bottom: max(10px, env(safe-area-inset-bottom, 0px));
+  width: 44px;
+  height: 44px;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 204, 77, 0.38);
+  background: rgba(12, 18, 34, 0.62);
+  color: #ffcc4d;
+  font-size: 20px;
+  line-height: 1;
+  text-align: center;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+  transition: transform 0.12s ease, background 0.12s ease;
+}
+
+#sound-btn {
+  right: calc(10px + env(safe-area-inset-right, 0px));
+}
+
+#fs-btn {
+  right: calc(62px + env(safe-area-inset-right, 0px));
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+#sound-btn:hover,
+#fs-btn:hover {
+  background: rgba(20, 30, 54, 0.8);
+}
+
+#sound-btn:active,
+#fs-btn:active {
+  transform: scale(0.92);
+}
+
+/* 可选：顶部提示条（index.html 中若存在 #hint-bar 时生效） */
+#hint-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 10;
+  padding: 10px 16px;
+  text-align: center;
+  color: #f5ecd7;
+  font-size: 14px;
+  letter-spacing: 1px;
+  background: linear-gradient(180deg, rgba(13, 20, 36, 0.9), rgba(13, 20, 36, 0));
+  pointer-events: none;
+}
+
+/* 加载态：品牌加载动画 + 载入失败/超时提示（内联单文件，无外部资源依赖） */
+#loading {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px env(safe-area-inset-right, 0px) 24px env(safe-area-inset-left, 0px);
+  background: radial-gradient(circle at 50% 42%, #1c2c50 0%, #0d1424 62%, #070b16 100%);
+  transition: opacity 0.35s ease;
+}
+
+#loading.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ld-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 560px;
+}
+
+.ld-orbit {
+  position: relative;
+  width: 78px;
+  height: 78px;
+  margin-bottom: 26px;
+  animation: ldOrbit 1.25s linear infinite;
+}
+
+.ld-spear {
+  position: absolute;
+  left: 2px;
+  top: 50%;
+  width: 56px;
+  height: 4px;
+  margin-top: -2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, rgba(255, 204, 77, 0) 0%, #ffcc4d 48%, #fff3c4 100%);
+  box-shadow: 0 0 14px rgba(255, 204, 77, 0.55);
+}
+
+.ld-spear::after {
+  content: '';
+  position: absolute;
+  right: -11px;
+  top: 50%;
+  margin-top: -6px;
+  border-left: 12px solid #fff3c4;
+  border-top: 6px solid transparent;
+  border-bottom: 6px solid transparent;
+}
+
+@keyframes ldOrbit {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.ld-title {
+  padding-left: 10px;
+  color: #ffcc4d;
+  font-size: 34px;
+  font-weight: 900;
+  letter-spacing: 10px;
+  line-height: 1.2;
+  text-shadow: 0 3px 0 rgba(0, 0, 0, 0.45), 0 0 26px rgba(255, 204, 77, 0.35);
+}
+
+.ld-sub {
+  margin-top: 10px;
+  color: rgba(245, 236, 215, 0.6);
+  font-size: 12px;
+  letter-spacing: 5px;
+}
+
+.ld-tip {
+  min-height: 20px;
+  margin-top: 20px;
+  padding: 0 12px;
+  color: #ff9a8a;
+  font-size: 13px;
+  line-height: 1.7;
+  letter-spacing: 1px;
+  text-align: center;
+}
+
+.ld-tip:empty::after {
+  content: '';
+}
+
+/* 竖屏提示：默认隐藏；仅竖屏小屏时全屏显示 */
+#rotate-tip {
+  display: none;
+}
+
+@media (orientation: portrait) and (max-width: 900px) {
+  #rotate-tip {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 32px;
+    text-align: center;
+    color: #f5ecd7;
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    line-height: 1.6;
+    background: radial-gradient(circle at 50% 38%, #22345c 0%, #111a30 52%, #070b16 100%);
+    pointer-events: auto;
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  /* 旋转手机图标 */
+  #rotate-tip::before {
+    content: '';
+    display: block;
+    width: 46px;
+    height: 76px;
+    margin-bottom: 28px;
+    border: 4px solid #ffcc4d;
+    border-radius: 12px;
+    background:
+      linear-gradient(180deg, rgba(127, 212, 255, 0.28), rgba(127, 212, 255, 0) 70%),
+      rgba(12, 20, 40, 0.8);
+    box-shadow: 0 0 26px rgba(255, 204, 77, 0.35), inset 0 0 0 3px rgba(255, 204, 77, 0.1);
+    animation: rotateTip 2.2s ease-in-out infinite;
+    transform-origin: 50% 50%;
+  }
+
+  .rt-title {
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    color: #f5ecd7;
+    margin-bottom: 26px;
+  }
+
+  /* v16：一键横屏引导按钮 */
+  #rotate-btn {
+    appearance: none;
+    -webkit-appearance: none;
+    min-width: 236px;
+    min-height: 60px;
+    padding: 12px 40px;
+    border: 3px solid #12172a;
+    border-radius: 18px;
+    background: linear-gradient(180deg, #ffe98a 0%, #ffc24d 55%, #ff8a3d 100%);
+    color: #12172a;
+    font: 900 22px/1.2 system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    letter-spacing: 2px;
+    box-shadow: 0 8px 0 rgba(18, 23, 42, 0.85), 0 0 28px rgba(255, 204, 77, 0.35);
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  #rotate-btn:active {
+    transform: translateY(4px);
+    box-shadow: 0 4px 0 rgba(18, 23, 42, 0.85), 0 0 20px rgba(255, 204, 77, 0.3);
+  }
+
+  .rt-sub {
+    margin-top: 22px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: rgba(245, 236, 215, 0.55);
+    animation: tipBlink 1.8s ease-in-out infinite;
+  }
+}
+
+@keyframes rotateTip {
+  0%,
+  16% {
+    transform: rotate(0deg);
+  }
+  50%,
+  68% {
+    transform: rotate(-90deg);
+  }
+  100% {
+    transform: rotate(-90deg);
+  }
+}
+
+@keyframes tipBlink {
+  0%,
+  100% {
+    opacity: 0.5;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* 横屏时始终隐藏竖屏提示（含窄屏横屏） */
+@media (orientation: landscape) {
+  #rotate-tip {
+    display: none !important;
+  }
+}

@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#0f1729">
+  <meta name="format-detection" content="telephone=no">
+  <title>掷枪对决 · 神射手之路（格挡盾 · 12 关试炼 · 武器图鉴）</title>
+  <link rel="stylesheet" href="css/style.css?v=19">
+</head>
+<body>
+  <div id="loading" role="status" aria-live="polite">
+    <div class="ld-box">
+      <div class="ld-orbit"><div class="ld-spear"></div></div>
+      <div class="ld-title">掷枪对决</div>
+      <div class="ld-sub">SPEAR DUEL · 载入中</div>
+      <div class="ld-tip" id="loading-tip"></div>
+    </div>
+  </div>
+  <div id="rotate-tip">
+    <div class="rt-title">请横屏游玩</div>
+    <button id="rotate-btn" type="button">一键横屏</button>
+    <div class="rt-sub">或手动旋转设备 · 横屏距离更远、手感更佳</div>
+  </div>
+  <button id="sound-btn" type="button" aria-label="静音">🔊</button>
+  <button id="fs-btn" type="button" aria-label="全屏" style="display:none">全屏</button>
+  <canvas id="game" width="1334" height="750" aria-label="掷枪对决游戏画面（横屏）"></canvas>
+
+  <!-- 载入兜底：脚本异常或超时未启动时给出明确提示，避免一直停在载入页 -->
+  <script>
+    (function () {
+      window.__gameBooted = false;
+      function tip(msg) {
+        var el = document.getElementById('loading-tip');
+        if (el && !window.__gameBooted) el.textContent = msg;
+      }
+      window.__showLoadTip = tip;
+      window.addEventListener('error', function () {
+        if (!window.__gameBooted) tip('载入遇到问题，请刷新页面重试');
+      }, true);
+      setTimeout(function () {
+        if (!window.__gameBooted) {
+          tip('载入时间较长…请刷新页面，或复制完整链接（含 sharecode）后重新打开');
+        }
+      }, 8000);
+    })();
+  </script>
+
+  <!-- 依赖顺序：配置 -> 角色 -> 成长模块 -> 引擎 -> 渲染 -> 音频 -> 整合入口 -->
+  <script src="js/config.js?v=19"></script>
+  <script src="js/characters.js?v=19"></script>
+  <script src="js/progression.js?v=19"></script>
+  <script src="js/engine.js?v=19"></script>
+  <script src="js/render.js?v=19"></script>
+  <script src="js/audio.js?v=19"></script>
+  <script src="js/main.js?v=19"></script>
+</body>
+</html>
