@@ -1,0 +1,95 @@
+{
+  "schema_version": "7.3",
+  "task": {
+    "title": "老太登山模拟器 v12：移动端适配修复（菜单可滚动 / 窄屏不溢出 / 按钮可达）",
+    "source_text": "用户手机反馈菜单滑不动、卡住、玩不了。排查定位：全局 touch-action:none 锁死菜单触摸滚动；选项 grid 最小列宽过大在窄屏两列被裁出屏幕；导航按钮靠右被裁；无 notranslate 被浏览器翻译注入语言浮层。v12 修复：菜单容器放开纵向触摸滚动并加惯性滚动；窄屏（≤600px）选项单列、卡片内纵向滚动、按钮全宽可达；grid 轨道允许收缩；加 google notranslate 与 body translate=no；视口高度改用 dvh。玩法数值与 v11 卡通美术不变。",
+    "readiness_target": "prototype",
+    "flags": {
+      "capacity": false,
+      "handoff": false,
+      "html": false,
+      "lifecycle": false,
+      "numbers": false,
+      "persistence": false,
+      "probability": false,
+      "production": false,
+      "resources": false,
+      "scope_constraints": true
+    }
+  },
+  "authority": {
+    "allowed_changes": [
+      {"id": "ALLOW-ENTITY", "category": "rule", "description": "单实例重构为 Entity 实体列表，每名老太独立稳度/耐力/计时器/姿态", "source_quote": "人物、玩法设计", "fields": ["entity.players"]},
+      {"id": "ALLOW-CHAR", "category": "rule", "description": "五角色特性倍率表（maxStab/recoverK/speedK/drainK/slipK）与主动技", "source_quote": "五类老太特性", "fields": ["character.mods"]},
+      {"id": "ALLOW-MODE", "category": "rule", "description": "竞速评级 / 生存耐力+关门时间双模式结算", "source_quote": "竞速/生存双模式", "fields": ["mode.outcome"]},
+      {"id": "ALLOW-ITEM-EVENT", "category": "rule", "description": "定点道具拾取与随机事件（山风/落石/熟人）作用于实体", "source_quote": "道具、随机事件", "fields": ["item", "event"]},
+      {"id": "ALLOW-LOCAL-MP", "category": "rule", "description": "本地双人同屏输入映射与镜头跟随领先者", "source_quote": "现在的人也都喜欢联机", "fields": ["local_multiplayer"]},
+      {"id": "ALLOW-NET-STUB", "category": "rule", "description": "联机网络层抽象预留（connect/send/onRemote），原型为本地 stub", "source_quote": "联机预留", "fields": ["net.provider"]}
+    ],
+    "forbidden_changes": [
+      {"id": "BAN-BACKEND", "category": "rule", "description": "不接真联网后端/信令服务器/房间状态同步；原型仅本地同屏", "source_quote": "原型阶段不做实时联网", "fields": ["net.backend"]},
+      {"id": "BAN-AI", "category": "rule", "description": "护工三类型 AI 追击、无尽大逃杀本期不实现", "source_quote": "后续版本", "fields": ["ai.caregiver"]},
+      {"id": "BAN-ASSET", "category": "asset", "description": "不引入外部贴图/骨骼模型/音频", "source_quote": "保持程序化低面数单文件", "fields": ["asset.external"]}
+    ],
+    "proposed_changes": []
+  },
+  "assumptions": [
+    "单文件 H5，WebGL 优先、2D Canvas 回退；埋点仅内存数组，不采集设备信息",
+    "稳度五档阈值与地形倍率沿用 v8 冻结口径，角色仅通过 drainK/recoverK 倍率介入"
+  ],
+  "rules": [
+    "实体隔离：每名老太独立 StabilityManager、耐力、姿态与计时器；互不共享状态",
+    "反向执念为周期被动：10s 周期触发 4s 按键翻转，发作提速 ×1.3，不做全程反转",
+    "摔倒锁定 / 碰瓷倒地 / 聊天停步为非休息状态，耐力既不消耗也不回补"
+  ],
+  "parameters": [
+    {"id": "STAMINA_MAX", "value": 100, "note": "耐力上限"},
+    {"id": "STAMINA_SLOW", "value": 1.1, "unit": "/s", "note": "慢走耐力消耗"},
+    {"id": "STAMINA_FAST", "value": 3.0, "unit": "/s", "note": "快走耐力消耗"},
+    {"id": "STAMINA_REGEN", "value": 2.5, "unit": "/s", "note": "休息回补速率"},
+    {"id": "HIKE_LIMIT", "value": 150, "unit": "s", "note": "生存关门时间"},
+    {"id": "FRAUD_TIME", "value": 1.5, "unit": "s", "note": "碰瓷倒地时长"},
+    {"id": "FRAUD_CD", "value": 12, "unit": "s", "note": "碰瓷冷却"},
+    {"id": "DANCE_TIME", "value": 1.2, "unit": "s", "note": "领舞时长"},
+    {"id": "REV_CYCLE", "value": 10, "unit": "s", "note": "反向周期"},
+    {"id": "REV_WIN", "value": 4, "unit": "s", "note": "反向发作窗口"},
+    {"id": "REV_SPEED_K", "value": 1.3, "note": "反向发作提速倍率"},
+    {"id": "SHOE_TIME", "value": 10, "unit": "s", "note": "防滑鞋套时长"},
+    {"id": "BOTTLE_STAM", "value": 30, "note": "保温杯回耐力"}
+  ],
+  "numeric_requirements": [
+    "慢走约 91s 耐力归零、快走约 33s 耐力归零（100 / 消耗速率）",
+    "race 平衡策略五角色 100–110s 完赛、0 摔；健将最快、领队最慢"
+  ],
+  "numerical_assertions": [],
+  "state_machines": [
+    {"id": "stability", "states": ["稳定", "微晃", "剧烈晃", "趔趄挣扎", "坐屁墩摔倒"], "note": "沿用 v8 冻结阈值，角色经倍率介入"}
+  ],
+  "ledgers": {"probability_pools": [], "resources": [], "capacity": []},
+  "tests": [
+    {"id": "v12-sm", "path": "tests/state-machine.v12.test.js", "result": "83 通过 / 0 失败"},
+    {"id": "v11-regression", "path": "tests/state-machine.v11.test.js", "result": "83 通过 / 0 失败"},
+    {"id": "v10-regression", "path": "tests/state-machine.v10.test.js", "result": "83 通过 / 0 失败"},
+    {"id": "v9-regression", "path": "tests/state-machine.v9.test.js", "result": "83 通过 / 0 失败"},
+    {"id": "v8-regression", "path": "tests/state-machine.v8.test.js", "result": "47 通过 / 0 失败"},
+    {"id": "sim-v9", "path": "tests/sim-run.v9.js", "note": "三策略 × 五角色 × 双模式节奏复核"}
+  ],
+  "production_risks": [
+    "P2 触屏按钮与主动技入口未映射，本期 P2 仅键盘回车",
+    "护工 AI 与真联机为后续版本，原型不可用于在线对战",
+    "互坑命中与群体失衡目前为数值层效果，视觉/碰撞可再深化"
+  ],
+  "prototype": {
+    "required": true,
+    "path": "granny-climb-v12.html",
+    "ruleset_id": "granny-climb-v12",
+    "config_source": "单文件内 F / CHARACTERS / MODES / ITEMS / EVENTS / MOVEMENT 常量块；椭球几何在 Mesh 段；Toon 片元着色器在 WebGL 程序段；姿态系数在主循环 pose 段",
+    "checks": {"load": "pass", "input": "pass", "main_loop": "pass", "outcome": "pass", "restart": "pass"},
+    "journeys": [
+      "菜单选模式 → 选人数 → 选老太 → 竞速：推进/杵拐回稳/趔趄救回 → 冲线评级",
+      "生存：管理耐力、捡保温杯补给 → 抵达营地；耐力归零被护工接走或超时判负",
+      "本地双人：P1 WASD、P2 方向键同屏比拼，镜头跟随领先者"
+    ]
+  },
+  "claims": []
+}
