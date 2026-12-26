@@ -1,0 +1,16 @@
+{
+  "name": "granny-climb-v14",
+  "version": "14.8.1",
+  "description": "老太登山模拟器 v14 Three.js 路线B占位版（表情补全 + 触感反馈）",
+  "main": "index.js",
+  "directories": {
+    "test": "tests"
+  },
+  "scripts": {
+    "test": "node tests/state-machine.v14.test.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module"
+}

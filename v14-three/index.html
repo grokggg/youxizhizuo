@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="google" content="notranslate">
+<title>老太登山模拟器 · v14 Three 占位版</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23c98a4b'/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:none}
+html,body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none;background:linear-gradient(180deg,#E9A9B8 0%,#F2B98A 45%,#F6D78A 100%);font-family:"Helvetica Neue",Arial,"PingFang SC","Microsoft YaHei",sans-serif;color:#fff;outline:none}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#vignette{position:absolute;inset:0;pointer-events:none;z-index:5;background:radial-gradient(ellipse 74% 62% at 50% 42%, rgba(0,0,0,0) 56%, rgba(60,28,14,.34) 100%)}
+#hud{position:absolute;inset:0;pointer-events:none}
+/* 暖色游戏 UI Token：对齐夕阳场景，避免冷蓝网页感 */
+:root{--panel-bg:rgba(56,38,28,.82);--panel-line:rgba(255,224,170,.28);--gold:#F2B85C;--gold-line:#F6D78A;--warm:#E8A94E;--cream:#E8D2BC;--dim:#C9A98C;--good:#7BE8A0;--ink:#3A2416}
+.panel{background:var(--panel-bg);border:1px solid var(--panel-line);border-radius:12px;box-shadow:0 4px 14px rgba(40,20,10,.38)}
+#info{position:absolute;left:16px;top:14px;padding:8px 12px;min-width:196px;font-size:12px;line-height:1.65}
+#info .hd{font-size:10px;color:var(--dim);border-bottom:1px solid var(--panel-line);padding-bottom:4px;margin-bottom:5px;letter-spacing:1.5px}
+#info .row{display:flex;justify-content:space-between;gap:16px}
+#info .row:nth-child(n+3) span:first-child{opacity:.82}
+#info .val{font-family:Consolas,monospace;font-weight:700;color:#FFF3E0}
+#barWrap{position:absolute;left:16px;top:50%;transform:translateY(-50%);width:56px;padding:8px 6px;text-align:center}
+#barWrap .lbl{font-size:10px;line-height:1.25;color:var(--cream);margin-bottom:6px}
+#barTrack{position:relative;width:22px;height:min(32vh,210px);margin:0 auto;background:rgba(30,18,10,.55);border:1px solid var(--panel-line);border-radius:6px;overflow:hidden}
+#barFill{position:absolute;left:0;bottom:0;width:100%;height:100%;background:#5bd18a}
+#barNum{font-family:Consolas,monospace;font-size:14px;font-weight:700;margin-top:6px;color:#FFF3E0}
+#barState{font-size:10px;color:var(--cream);margin-top:2px}
+#helpBtn{position:absolute;right:16px;top:14px;pointer-events:auto;cursor:pointer;padding:7px 11px;font-size:12px}
+#helpBox{position:absolute;right:16px;top:50px;width:242px;padding:10px 12px;font-size:11px;line-height:1.75;display:none;pointer-events:auto}
+#helpBox b{color:var(--gold-line)}
+#comfortRow{display:flex;align-items:center;gap:5px;margin-top:6px;padding-top:6px;border-top:1px solid var(--panel-line)}
+#comfortRow span{color:var(--cream)}
+.cbtn{padding:3px 9px;font-size:11px;cursor:pointer;border:1px solid var(--panel-line);background:rgba(28,18,12,.8);color:#FFF3E0;border-radius:7px}
+.cbtn.on{background:var(--warm);border-color:var(--gold-line);color:var(--ink);font-weight:700}
+#hint{position:absolute;left:50%;top:14px;transform:translateX(-50%);padding:6px 14px;font-size:12px;letter-spacing:.4px;white-space:nowrap}
+#dashTag{position:absolute;left:50%;top:44px;transform:translateX(-50%);padding:4px 12px;font-size:11px;font-family:Consolas,monospace;letter-spacing:.5px;display:none;white-space:nowrap}
+#delta{position:absolute;left:50%;top:72px;transform:translateX(-50%);font-size:14px;font-weight:700;opacity:0;transition:opacity .2s;text-shadow:0 1px 3px #000}
+#alert{position:absolute;left:50%;top:22%;transform:translateX(-50%);padding:8px 18px;font-size:17px;font-weight:700;letter-spacing:1px;display:none;text-align:center}
+#bubble{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);width:62%;padding:8px 14px;font-size:12px;line-height:1.5;white-space:normal;opacity:0;transition:opacity .15s;text-align:center}
+#bubble.show{opacity:1}
+#joystick{position:absolute;left:28px;bottom:28px;width:132px;height:132px;border-radius:50%;pointer-events:auto;touch-action:none;display:flex;align-items:center;justify-content:center;background:rgba(46,50,56,.55);border:1px solid rgba(255,255,255,.3)}
+#knob{width:52px;height:52px;border-radius:50%;background:rgba(235,240,245,.85);border:2px solid #fff;pointer-events:none;box-shadow:0 3px 10px rgba(0,0,0,.35)}
+#btns{position:absolute;right:22px;bottom:22px;width:186px;height:172px;pointer-events:none}
+.btn{position:absolute;pointer-events:auto;touch-action:none;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;border-radius:14px;background:rgba(40,26,18,.88);border:1px solid var(--panel-line);box-shadow:0 3px 10px rgba(40,20,10,.38);font-size:15px;font-weight:700;color:#FFF3E0}
+.btn small{font-size:9px;font-weight:400;color:var(--cream);margin-top:3px}
+.btn.down{background:var(--warm);color:var(--ink);transform:scale(.94)}
+.btn.active{border-color:var(--gold-line);background:rgba(180,120,50,.9);box-shadow:0 0 0 2px rgba(246,215,138,.35)}
+#bRaise.active,#bCane.active{background:rgba(54,148,104,.9);border-color:#7be8a0;box-shadow:0 0 0 2px rgba(123,232,160,.35)}
+#bCane{right:0;bottom:6px;width:96px;height:86px;background:rgba(40,96,72,.85);border-color:#7be8a0;font-size:17px}
+#bFast{right:0;bottom:100px;width:96px;height:64px}
+.btn.small{width:74px;height:56px;background:rgba(40,26,18,.72);font-size:13px}
+#bSwing{right:104px;bottom:100px}
+#bRaise{right:104px;bottom:6px}
+/* 刘海屏安全区 */
+#info,#helpBtn,#hint,#dashTag,#p2tag{top:calc(12px + env(safe-area-inset-top,0px))}
+#helpBox{top:calc(50px + env(safe-area-inset-top,0px))}
+#joystick{bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+#btns{bottom:calc(20px + env(safe-area-inset-bottom,0px))}
+#routeBar{bottom:calc(8px + env(safe-area-inset-bottom,0px))}
+#result{position:absolute;inset:0;background:rgba(20,12,8,.74);display:none;align-items:center;justify-content:center;pointer-events:auto}
+#result .card{padding:26px 34px;min-width:270px;text-align:center;background:rgba(40,26,18,.97);border:1px solid var(--panel-line);border-radius:16px}
+#result h2{font-size:21px;letter-spacing:2px;margin-bottom:16px;color:#FFF3E0}
+#result .line{display:flex;justify-content:space-between;gap:24px;font-size:13px;line-height:2;border-bottom:1px solid var(--panel-line);color:var(--cream)}
+#result .line span:last-child{font-family:Consolas,monospace;font-weight:700;color:#FFF3E0}
+#result .grade{font-size:34px;font-weight:800;letter-spacing:2px;margin:2px 0;color:var(--good)}
+#result .gword{font-size:12px;color:var(--cream);margin:-4px 0 10px}
+#again{margin-top:20px;padding:10px 30px;font-size:14px;letter-spacing:2px;cursor:pointer;background:var(--warm);border:1px solid var(--gold-line);color:var(--ink);border-radius:10px;font-weight:700}
+#routeBar{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);width:62%;height:7px;background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.2);border-radius:3px;overflow:visible}
+#routeFill{position:absolute;left:0;bottom:0;height:100%;width:0%;background:#7be8a0;border-radius:3px}
+#menu{position:absolute;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:rgba(40,28,24,.55);padding:16px;overflow:hidden}
+.menu-card{width:100%;max-width:560px;max-height:calc(100dvh - 32px);display:flex;flex-direction:column;overflow:hidden;touch-action:pan-y;background:rgba(40,26,18,.97);border:1px solid var(--panel-line);border-radius:16px;padding:20px 20px 16px;box-shadow:0 10px 34px rgba(40,20,10,.5)}
+.menu-card h1{font-size:21px;letter-spacing:2px;margin-bottom:4px;color:#FFF3E0;flex:0 0 auto}
+.menu-step{font-size:13px;color:var(--dim);margin:10px 0 12px;letter-spacing:1px;flex:0 0 auto}
+.menu-options{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;min-width:0;flex:1 1 auto;min-height:0;overflow-y:auto;padding-right:2px;touch-action:pan-y}
+.opt{padding:13px 12px;border:1px solid var(--panel-line);border-radius:12px;background:rgba(40,26,18,.85);cursor:pointer;text-align:center;touch-action:manipulation;min-width:0;overflow:hidden}
+.opt.sel{border-color:var(--gold-line);background:rgba(180,120,50,.9);box-shadow:0 0 0 2px rgba(246,215,138,.35)}
+.opt .opt-name{font-size:15px;font-weight:700;margin-bottom:4px;color:#FFF3E0}
+.opt .opt-desc{font-size:11px;color:var(--cream);line-height:1.5}
+.char-swatch{width:40px;height:40px;border-radius:10px;margin:0 auto 8px;border:1px solid var(--panel-line)}
+.menu-nav{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px;justify-content:flex-end;flex:0 0 auto}
+.mbtn{flex:1;padding:10px 14px;border-radius:10px;border:1px solid var(--panel-line);background:rgba(28,18,12,.85);color:#FFF3E0;font-size:14px;cursor:pointer;touch-action:manipulation}
+.mbtn.primary{background:var(--warm);border-color:var(--gold-line);color:var(--ink);font-weight:700}
+.mbtn:disabled{opacity:.35;cursor:default}
+.menu-hint{margin-top:10px;font-size:11px;color:var(--dim);line-height:1.6;flex:0 0 auto}
+#p2tag{position:absolute;right:16px;top:64px;padding:6px 12px;font-size:12px;display:none}
+#roster{position:absolute;right:16px;top:104px;padding:8px 12px;font-size:11px;line-height:1.7;display:none;min-width:128px}
+#roster .r-row{display:flex;justify-content:space-between;gap:10px}
+#roster .r-me{color:#ffd75e;font-weight:700}
+#roster .r-npc{color:#f3e2d2}
+@media (max-width:560px){
+  #info{left:10px;top:10px;min-width:148px;font-size:11px;padding:6px 9px;line-height:1.5}
+  #barWrap{left:10px}
+  #joystick{left:16px;bottom:16px;width:116px;height:116px}
+  #knob{width:46px;height:46px}
+  #helpBtn{right:10px;top:10px}
+  #helpBox{right:10px;top:46px;width:220px}
+  #btns{right:8px;bottom:12px;width:136px;height:156px}
+  #bCane{right:0;bottom:6px;width:64px;height:72px;font-size:15px}
+  #bFast{right:0;bottom:86px;width:64px;height:58px}
+  .btn.small{width:62px;height:52px}
+  #bSwing{right:72px;bottom:86px}
+  #bRaise{right:72px;bottom:6px}
+  #hint{top:auto;bottom:58px;width:72%;white-space:normal;text-align:center;font-size:11px}
+  #dashTag{top:auto;bottom:84px}
+  #bubble{bottom:26px;width:78%}
+}
+@media (max-width:600px){
+  #menu{padding:12px}
+  .menu-card{max-height:calc(100dvh - 24px);padding:16px 14px 14px;border-radius:14px}
+  .menu-card h1{font-size:19px}
+  .menu-step{margin:8px 0 10px}
+  .menu-options{grid-template-columns:1fr;gap:9px}
+  .opt{padding:11px 12px}
+  .opt .opt-name{font-size:14px}
+  .char-swatch{width:36px;height:36px;margin-bottom:6px}
+  .menu-nav{margin-top:14px;gap:8px}
+  .mbtn{flex:1 1 40%;padding:10px 10px;font-size:13px}
+}
+</style>
+</head>
+<body tabindex="-1" translate="no">
+<canvas id="gl"></canvas>
+<div id="vignette"></div>
+<div id="hud">
+  <div id="info" class="panel">
+    <div class="hd">MOUNTAIN CLIMB · v14</div>
+    <div class="row"><span>用时</span><span class="val" id="tTime">00:00.0</span></div>
+    <div class="row"><span>里程</span><span class="val" id="tDist">0.0 / 120 m</span></div>
+    <div class="row"><span>剩余</span><span class="val" id="tRemain">120.0 m</span></div>
+    <div class="row"><span>体力</span><span class="val" id="tStamina">100</span></div>
+    <div class="row"><span>海拔</span><span class="val" id="tAlt">0.0 m</span></div>
+    <div class="row"><span>坡度</span><span class="val" id="tSlope">0°</span></div>
+    <div class="row"><span>速度</span><span class="val" id="tSpd">0.0 m/s</span></div>
+    <div class="row"><span>路段</span><span class="val" id="tNext">山脚碎石坡</span></div>
+  </div>
+  <div id="barWrap" class="panel">
+    <div class="lbl">平衡值<br>BALANCE</div>
+    <div id="barTrack"><div id="barFill"></div></div>
+    <div id="barNum">100</div>
+    <div id="barState">稳定</div>
+  </div>
+  <div id="helpBtn" class="panel">说明 · 晃动 ▾</div>
+  <div id="helpBox" class="panel">
+    <b>触屏 / 鼠标</b>：左下摇杆走路，右侧 4 键<br>
+    <b>键盘</b>：W/S/A/D 移动 · Shift 快走 · Space 杵拐 · J 挥拐 · K 举拐 · Q 技能<br>
+    <b>数值</b>：慢走 -3/s · 摔倒锁 3s（含 1.2s 慢动作）· 起身 30
+    <div id="comfortRow"><span>晃动强度</span>
+      <button class="cbtn on" data-mode="soft">柔和</button>
+      <button class="cbtn" data-mode="normal">标准</button>
+      <button class="cbtn" data-mode="off">关闭</button>
+    </div>
+  </div>
+  <div id="hint" class="panel">行走中 · 身体稳定</div>
+  <div id="dashTag" class="panel"></div>
+  <div id="p2tag" class="panel"></div>
+  <div id="roster" class="panel"></div>
+  <div id="delta"></div>
+  <div id="alert" class="panel"></div>
+  <div id="bubble" class="panel"></div>
+  <div id="joystick" class="panel"><div id="knob"></div></div>
+  <div id="btns">
+    <div class="btn" id="bFast">快走<small>自愿加速 · 稳度下降</small></div>
+    <div class="btn small" id="bSwing">挥拐<small>撑地喘息 +12/s</small></div>
+    <div class="btn" id="bCane">杵拐<small>回稳 · 救回</small></div>
+    <div class="btn small" id="bRaise">举拐<small>定身稳架 0.6s</small></div>
+  </div>
+  <div id="routeBar"><div id="routeFill"></div></div>
+  <div id="result">
+    <div class="card">
+      <h2 id="rHead">登顶完成</h2>
+      <div id="rGrade" class="grade">--</div>
+      <div id="rGradeWord" class="gword"></div>
+      <div class="line"><span>用时</span><span id="rTime">00:00.0</span></div>
+      <div class="line"><span>摔倒次数</span><span id="rFalls">0</span></div>
+      <div class="line"><span>杵拐救回</span><span id="rSaves">0</span></div>
+      <div class="line"><span>扶起 / 被坑</span><span id="rHelp">0 / 0</span></div>
+      <div class="line"><span id="rSpeedLabel">最快速度</span><span id="rSpeed">0.0 m/s</span></div>
+      <div class="line"><span>局内称号</span><span id="rTitle">--</span></div>
+      <div class="line"><span>最佳纪录</span><span id="rBest">--</span></div>
+      <button id="again">再来一局</button>
+    </div>
+  </div>
+</div>
+<div id="menu">
+  <div class="menu-card">
+    <h1>老太登山模拟器</h1>
+    <div id="menuStep" class="menu-step">选择模式</div>
+    <div id="menuOptions" class="menu-options"></div>
+    <div class="menu-nav">
+      <button id="menuBack" class="mbtn">返回</button>
+      <button id="menuStart" class="mbtn primary">开始爬山</button>
+    </div>
+    <div id="menuHint" class="menu-hint"></div>
+  </div>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three.module.js",
+    "three/addons/": "./vendor/addons/"
+  }
+}
+</script>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

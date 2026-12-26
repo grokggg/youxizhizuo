@@ -1,0 +1,31 @@
+# 临时探测 / 复现 / 在线脚本（非交付物）
+_*.mjs
+
+# 截图与离线探测 html
+*.png
+_d_*.html
+_probe*.html
+
+# 历史归档压缩包（另行单独归档，不进版本库）
+*.zip
+*.bundle
+
+# 工具临时结果
+.tmp-tool-results/
+
+# 依赖目录
+node_modules/
+
+# v14-three 内临时拍片脚本与截图
+老太爬山_接手交付/v14-three/shot_*.png
+老太爬山_接手交付/v14-three/_shot*.mjs
+老太爬山_接手交付/v14-three/_check_face.mjs
+
+# 本地模型临时目录 / 产物备份 / 离线探测页（非交付物）
+.models/
+granny-climb-web/_backup/
+老太爬山_接手交付/v14-three/_*.html
+
+# 临时克隆与中间产物
+.tmp-remote/
+.tmp-*.txt
