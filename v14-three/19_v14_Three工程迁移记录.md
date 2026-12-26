@@ -160,6 +160,25 @@
 - **changed（落点）**：`entity.js` 横向映射符号；`main.js` 调试出口暴露 engine；测试新增左右映射与 reversed 发作反向断言。
 - **tested（回归）**：状态机 **136 通过 / 0 失败**；无头复测：推右 velX<0（屏右）、推左 velX>0（屏左）、前进 velZ>0、后退 velZ<0；普通角色 revActive=false；reversed 发作期推右 velX>0（反向）。移动截图朝向与屏幕方向一致。
 
+### 4.17 v14.15 · 真机点击链路加固 + 结算页崩溃修复（P0，2026-12-26）
+
+- **DONE**：
+  1. **P0「手机 webview 内菜单/按键点不动」根因定位**：菜单与结算全部按钮走 `el.onclick`，依赖浏览器在触摸后**合成 click**；`index.html` 全局 `touch-action:none` + `user-scalable=no` + 首点被 focus 抢占，使合成 click 在安卓 webview 内被吞。对照证据：摇杆/动作键走 `pointerdown` 一直可用，唯独 `onclick` 系按钮失效——正好卡在合成 click 这一环（桌面无头点击正常，故历史排查未复现）。
+  2. **新增 `installPressBridge()`（input.js）统一指针点击桥**：捕获阶段监听 `pointerdown/pointerup`，位移 ≤12px 且时长 ≤900ms 判定为 tap，直接调用元素 `onclick`；随后 600ms 内同手势合成 click 在捕获阶段被 `stopPropagation` 吞掉，消除双触发；`pointerdown` 时顺带 `focus({preventScroll:true})` 解决首点焦点抢占；键盘回车（`detail===0`）仍走原生 onclick，不破坏可达性。`main.js` 在 `new UI(game)` 前装桥，一处生效、覆盖全部现有与后续新增按钮，**未逐处改写 ui.js 绑定**。
+  3. **修复结算页崩溃（真实 bug）**：`ui.js` `$("again").onclick` 回调内引用未声明的 `g`，点击「再来一局」必抛 `ReferenceError`，玩家永久卡在结算页无法重开；补 `const g=this.game`。
+  4. **触摸语义加固（index.html）**：`#menu` 显式 `pointer-events:auto`；可点层统一 `touch-action:manipulation`、禁长按选中/`-webkit-touch-callout`、`:active` 即时亮度反馈。
+  5. **构建脚本可移植化**：`build-web.mjs` 原硬编码旧环境绝对路径（`/home/user/Doubao/...`）已改为按 `import.meta.url` 定位，任何人 clone 后 `node build-web.mjs` 可直接出包。
+- **CHANGED**：`src/input.js`（新增 `installPressBridge` 导出）、`src/main.js`（导入 + 启动装桥）、`src/ui.js`（again 崩溃修复）、`index.html`（触摸语义 CSS）、`build-web.mjs`（路径可移植）、`granny-climb-web/index.html`（v14.15 单文件重建，1705KB）。冻结项全部未动：`config.js` `F` 段公式/阈值、状态机迁移、公共方法签名、手感参数。
+- **PROOF**：
+  - 回归 `node tests/state-machine.v14.test.js` → **166 通过 / 0 失败**（与 v14.14 基线一致）。
+  - 新增无头真机等价 QA（Pixel 类视口 390×844 / `hasTouch` / `isMobile`）**15 用例全绿**，覆盖：完整 tap 全流程（模式→人数→角色→开局→结算→再来一局）、**模拟 webview 吞 click（只派发 pointerdown/pointerup、不发 click）菜单仍逐级推进**、60px 滑动不误触选项、桌面单击仅前进一步（无双触发）、360×600 小屏开始按钮完整在视口内（bottom 545 < vh 600）、全流程 0 pageerror。
+  - **ESM 源（8123）与单文件产物（8124）两套均 15/15 通过**，证明发布物与源码行为一致。
+  - 无头截图 5 张覆盖受影响界面：`shots/v1415-01-menu-mode`、`-02-menu-char`、`-03-ingame`、`-04-result`、`-05-menu-small360`。
+  - 包体 1705KB ≤ 25MB 门限。
+- **HALF-FINISHED**：本轮验证为无头 Chromium 触摸事件模拟，**尚未在真实安卓 webview（微信 X5 / 系统浏览器）实机回归**；如需彻底对齐，仍需真机点一遍菜单与动作键。
+- **NEXT**：真机（微信内置浏览器 + 系统 Chrome）实测并回报；若仍有异常，按 build 日志中的 `[pressBridge]` 捕获回调内异常；P1 承接 v14.14 的 GLB 精品化（PBR 贴图、摔倒/杵拐动效、分角色模型）。
+- **NOT TESTED**：iOS Safari/微信 iOS 未测；多点同时触控（仅锁首个 pointerId）；无障碍读屏（仅保留键盘回车路径）；低端安卓真机帧率未复测。
+
 ## 5. 验收结果
 
 - 状态机回归：`node tests/state-machine.v14.test.js` → **101 通过 / 0 失败**（原 83 冻结口径用例 + 18 项坑帮/扶起/称号新断言；阈值、地形倍率、挥举拐窗口、摔倒/救回/起身、耐力、五角色倍率、特性计时器、死区/边界全部对齐 v13）。

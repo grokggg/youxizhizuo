@@ -7,6 +7,41 @@ export function pulse(ms){
   try{ if(navigator.vibrate) navigator.vibrate(ms); }catch(e){ /* 忽略 */ }
 }
 
+/* 指针点击桥：Android webview 内 onclick 依赖浏览器合成 click，常被全局 touch-action:none、
+   首点 focus 抢占或手势判定吞掉，表现为"菜单/按键点不动"（桌面无头点击正常）。
+   这里统一改为 pointerup 判定：位移 <=12px 且时长 <=900ms 视为 tap，直接调用元素 onclick；
+   随后 600ms 内的同手势合成 click 在捕获阶段被吞掉，避免双触发；键盘回车（detail===0）仍走原生 onclick。 */
+export function installPressBridge(root){
+  const doc = root || (typeof document !== "undefined" ? document : null);
+  if(!doc || doc.__pressBridgeInstalled) return;
+  doc.__pressBridgeInstalled = true;
+  const SEL = "[onclick],.opt,.mbtn,.cbtn,#again,#helpBtn";
+  const hit = e => { const t = e.target; return (t && t.closest) ? t.closest(SEL) : null; };
+  let pid = null, sx = 0, sy = 0, st = 0, el0 = null, suppressUntil = 0;
+  doc.addEventListener("pointerdown", e => {
+    const el = hit(e); if(!el) return;
+    pid = e.pointerId; sx = e.clientX; sy = e.clientY; st = performance.now(); el0 = el;
+    try{ if(el.focus) el.focus({ preventScroll: true }); }catch(_e){ /* 不可聚焦元素忽略 */ }
+  }, true);
+  const clear = () => { pid = null; el0 = null; };
+  doc.addEventListener("pointerup", e => {
+    if(pid === null || e.pointerId !== pid) return;
+    const el = el0;
+    const moved = Math.hypot(e.clientX - sx, e.clientY - sy) > 12;
+    const slow = performance.now() - st > 900;
+    clear();
+    if(!el || moved || slow || typeof el.onclick !== "function") return;
+    suppressUntil = performance.now() + 600;
+    try{ el.onclick(e); }catch(err){ console.error("[pressBridge]", err); }
+  }, true);
+  doc.addEventListener("pointercancel", clear, true);
+  doc.addEventListener("click", e => {
+    if(performance.now() > suppressUntil) return;
+    const el = hit(e); if(!el) return;
+    e.stopPropagation(); e.preventDefault();
+  }, true);
+}
+
 export class Input {
   constructor(){
     this.keys={};

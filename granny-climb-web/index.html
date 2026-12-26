@@ -68,7 +68,7 @@ html,body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none;backgr
 #again{margin-top:20px;padding:10px 30px;font-size:14px;letter-spacing:2px;cursor:pointer;background:var(--warm);border:1px solid var(--gold-line);color:var(--ink);border-radius:10px;font-weight:700}
 #routeBar{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);width:62%;height:7px;background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.2);border-radius:3px;overflow:visible}
 #routeFill{position:absolute;left:0;bottom:0;height:100%;width:0%;background:#7be8a0;border-radius:3px}
-#menu{position:absolute;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:rgba(40,28,24,.55);padding:16px;overflow:hidden}
+#menu{position:absolute;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:rgba(40,28,24,.55);padding:16px;overflow:hidden;pointer-events:auto}
 .menu-card{width:100%;max-width:560px;max-height:calc(100dvh - 32px);display:flex;flex-direction:column;overflow:hidden;touch-action:pan-y;background:rgba(40,26,18,.97);border:1px solid var(--panel-line);border-radius:16px;padding:20px 20px 16px;box-shadow:0 10px 34px rgba(40,20,10,.5)}
 .menu-card h1{font-size:21px;letter-spacing:2px;margin-bottom:4px;color:#FFF3E0;flex:0 0 auto}
 .menu-step{font-size:13px;color:var(--dim);margin:10px 0 12px;letter-spacing:1px;flex:0 0 auto}
@@ -117,6 +117,10 @@ html,body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none;backgr
   .menu-nav{margin-top:14px;gap:8px}
   .mbtn{flex:1 1 40%;padding:10px 10px;font-size:13px}
 }
+  /* v14.15 触摸语义加固：可点层统一 manipulation，禁掉长按选中/高亮，按压给即时反馈（webview 内可靠） */
+  #menu,#result,.menu-card,.opt,.mbtn,.cbtn,#again,#helpBtn{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  .opt,.mbtn,.cbtn,#again,#helpBtn{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  .opt:active,.mbtn:active,#again:active,.cbtn:active{filter:brightness(1.1)}
 </style>
 </head>
 <body tabindex="-1" translate="no">
@@ -891,6 +895,41 @@ function updatePose(ent, dt, moving, swayRows){
 function pulse(ms){
   if(ms<=0) return;
   try{ if(navigator.vibrate) navigator.vibrate(ms); }catch(e){ /* 忽略 */ }
+}
+
+/* 指针点击桥：Android webview 内 onclick 依赖浏览器合成 click，常被全局 touch-action:none、
+   首点 focus 抢占或手势判定吞掉，表现为"菜单/按键点不动"（桌面无头点击正常）。
+   这里统一改为 pointerup 判定：位移 <=12px 且时长 <=900ms 视为 tap，直接调用元素 onclick；
+   随后 600ms 内的同手势合成 click 在捕获阶段被吞掉，避免双触发；键盘回车（detail===0）仍走原生 onclick。 */
+function installPressBridge(root){
+  const doc = root || (typeof document !== "undefined" ? document : null);
+  if(!doc || doc.__pressBridgeInstalled) return;
+  doc.__pressBridgeInstalled = true;
+  const SEL = "[onclick],.opt,.mbtn,.cbtn,#again,#helpBtn";
+  const hit = e => { const t = e.target; return (t && t.closest) ? t.closest(SEL) : null; };
+  let pid = null, sx = 0, sy = 0, st = 0, el0 = null, suppressUntil = 0;
+  doc.addEventListener("pointerdown", e => {
+    const el = hit(e); if(!el) return;
+    pid = e.pointerId; sx = e.clientX; sy = e.clientY; st = performance.now(); el0 = el;
+    try{ if(el.focus) el.focus({ preventScroll: true }); }catch(_e){ /* 不可聚焦元素忽略 */ }
+  }, true);
+  const clear = () => { pid = null; el0 = null; };
+  doc.addEventListener("pointerup", e => {
+    if(pid === null || e.pointerId !== pid) return;
+    const el = el0;
+    const moved = Math.hypot(e.clientX - sx, e.clientY - sy) > 12;
+    const slow = performance.now() - st > 900;
+    clear();
+    if(!el || moved || slow || typeof el.onclick !== "function") return;
+    suppressUntil = performance.now() + 600;
+    try{ el.onclick(e); }catch(err){ console.error("[pressBridge]", err); }
+  }, true);
+  doc.addEventListener("pointercancel", clear, true);
+  doc.addEventListener("click", e => {
+    if(performance.now() > suppressUntil) return;
+    const el = hit(e); if(!el) return;
+    e.stopPropagation(); e.preventDefault();
+  }, true);
 }
 
 class Input {
@@ -1847,6 +1886,7 @@ class UI {
     };
     $("helpBtn").onclick=()=>{ const b=$("helpBox"); b.style.display=b.style.display==="block"?"none":"block"; };
     $("again").onclick=()=>{
+      const g=this.game;   // v14.15 修复：原实现引用未声明的 g，点击「再来一局」抛 ReferenceError 卡在结算页
       $("result").style.display="none"; $("menu").style.display="flex";
       g.started=false; g.players=[]; g.stage="mode"; this.renderMenu();
     };
@@ -1977,6 +2017,7 @@ let swayRows=COMFORT_PRESETS[comfortMode].rows;
 game.setComfort=(mode)=>{ if(!COMFORT_PRESETS[mode])return; comfortMode=mode; swayRows=COMFORT_PRESETS[mode].rows;
   document.querySelectorAll(".cbtn").forEach(b=>b.classList.toggle("on",b.dataset.mode===mode)); };
 
+installPressBridge();          // v14.15：webview 内点击改走 pointerup，菜单/按键不再依赖合成 click
 const ui=new UI(game);
 const input=new Input();
 

@@ -4,7 +4,7 @@ import { buildWorld, buildPlaza } from "./world.js";
 import { loadCharacter, applyPose, buildDog } from "./avatar.js";
 import { Entity, updatePose, updateDog } from "./entity.js";
 import { bumpBetween, tryRescue, shareBottle, checkLag, dogBump, caregiverSeek } from "./social.js";
-import { Input, pulse } from "./input.js";
+import { Input, pulse, installPressBridge } from "./input.js";
 import { UI } from "./ui.js";
 import { F, CHARACTERS, MODES, COMFORT_PRESETS, EVENTS, COOP, FEEDBACK, PLAZA } from "./config.js";
 import { StabilityManager, Tracker } from "./state.js";
@@ -28,6 +28,7 @@ let swayRows=COMFORT_PRESETS[comfortMode].rows;
 game.setComfort=(mode)=>{ if(!COMFORT_PRESETS[mode])return; comfortMode=mode; swayRows=COMFORT_PRESETS[mode].rows;
   document.querySelectorAll(".cbtn").forEach(b=>b.classList.toggle("on",b.dataset.mode===mode)); };
 
+installPressBridge();          // v14.15：webview 内点击改走 pointerup，菜单/按键不再依赖合成 click
 const ui=new UI(game);
 const input=new Input();
 

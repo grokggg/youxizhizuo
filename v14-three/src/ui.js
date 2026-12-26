@@ -87,6 +87,7 @@ export class UI {
     };
     $("helpBtn").onclick=()=>{ const b=$("helpBox"); b.style.display=b.style.display==="block"?"none":"block"; };
     $("again").onclick=()=>{
+      const g=this.game;   // v14.15 修复：原实现引用未声明的 g，点击「再来一局」抛 ReferenceError 卡在结算页
       $("result").style.display="none"; $("menu").style.display="flex";
       g.started=false; g.players=[]; g.stage="mode"; this.renderMenu();
     };

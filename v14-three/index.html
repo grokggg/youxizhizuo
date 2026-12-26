@@ -68,7 +68,7 @@ html,body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none;backgr
 #again{margin-top:20px;padding:10px 30px;font-size:14px;letter-spacing:2px;cursor:pointer;background:var(--warm);border:1px solid var(--gold-line);color:var(--ink);border-radius:10px;font-weight:700}
 #routeBar{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);width:62%;height:7px;background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.2);border-radius:3px;overflow:visible}
 #routeFill{position:absolute;left:0;bottom:0;height:100%;width:0%;background:#7be8a0;border-radius:3px}
-#menu{position:absolute;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:rgba(40,28,24,.55);padding:16px;overflow:hidden}
+#menu{position:absolute;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:rgba(40,28,24,.55);padding:16px;overflow:hidden;pointer-events:auto}
 .menu-card{width:100%;max-width:560px;max-height:calc(100dvh - 32px);display:flex;flex-direction:column;overflow:hidden;touch-action:pan-y;background:rgba(40,26,18,.97);border:1px solid var(--panel-line);border-radius:16px;padding:20px 20px 16px;box-shadow:0 10px 34px rgba(40,20,10,.5)}
 .menu-card h1{font-size:21px;letter-spacing:2px;margin-bottom:4px;color:#FFF3E0;flex:0 0 auto}
 .menu-step{font-size:13px;color:var(--dim);margin:10px 0 12px;letter-spacing:1px;flex:0 0 auto}
@@ -117,6 +117,10 @@ html,body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none;backgr
   .menu-nav{margin-top:14px;gap:8px}
   .mbtn{flex:1 1 40%;padding:10px 10px;font-size:13px}
 }
+  /* v14.15 触摸语义加固：可点层统一 manipulation，禁掉长按选中/高亮，按压给即时反馈（webview 内可靠） */
+  #menu,#result,.menu-card,.opt,.mbtn,.cbtn,#again,#helpBtn{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  .opt,.mbtn,.cbtn,#again,#helpBtn{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  .opt:active,.mbtn:active,#again:active,.cbtn:active{filter:brightness(1.1)}
 </style>
 </head>
 <body tabindex="-1" translate="no">

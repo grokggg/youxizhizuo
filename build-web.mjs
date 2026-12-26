@@ -1,10 +1,11 @@
 /* 临时构建脚本：把 v14-three 多文件 ESM 工程拼接为单文件可玩页（不交付）。 */
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
-const SRC = "/home/user/Doubao/chats/38461963359258114/老太爬山_接手交付/v14-three/src";
-const ASSETS = "/home/user/Doubao/chats/38461963359258114/老太爬山_接手交付/v14-three/assets/characters";
-const OUT = "/home/user/Doubao/chats/38461963359258114/granny-climb-web/index.html";
+const HERE = path.dirname(fileURLToPath(import.meta.url));   // v14.15：按脚本自身位置定位，去掉旧环境绝对路径
+const SRC = path.join(HERE, "v14-three/src");
+const ASSETS = path.join(HERE, "v14-three/assets/characters");
 
 const ORDER = ["config.js","state.js","face.js","social.js","entity.js","input.js","engine.js","world.js","avatar.js","ui.js","main.js"];
 
@@ -44,7 +45,8 @@ const blocks = ORDER.map(f => {
   return `/* ===== ${f} ===== */\n` + transform(f, raw);
 });
 
-const css = fs.readFileSync("/home/user/Doubao/chats/38461963359258114/老太爬山_接手交付/v14-three/index.html", "utf8");
+const OUT = path.join(HERE, "granny-climb-web/index.html");
+const css = fs.readFileSync(path.join(HERE, "v14-three/index.html"), "utf8");
 // 抽取现有 <style>...</style> 内容
 const style = css.match(/<style>([\s\S]*?)<\/style>/)[1];
 // 抽取现有 body 内除 script 外的 DOM（canvas/hud/menu）
